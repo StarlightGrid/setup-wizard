@@ -1,0 +1,15 @@
+# Never commit secrets or per-operator configuration (Charter 2.11, 2.13.7, 9.7.14)
+*.secrets.env
+!secrets.example.env
+starlight.config.json
+secrets/
+home/
+.DS_Store
+
+progress.json
+nodes.local.json
+
+# Run logs
+logs/
+__pycache__/
+*.pyc

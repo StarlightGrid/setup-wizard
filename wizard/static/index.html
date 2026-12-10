@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Starlight Grid setup</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="star" aria-hidden="true">✦</span> Starlight Grid <span class="muted">setup</span></div>
+    <div class="top-right">
+      <span id="progressText" class="muted" aria-live="polite"></span>
+    </div>
+    <div id="bar" class="bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="barFill"></span></div>
+  </header>
+  <div class="layout">
+    <nav id="nav" aria-label="Setup steps"></nav>
+    <main id="main" tabindex="-1" aria-live="polite"></main>
+  </div>
+  <footer class="foot">
+    <span class="muted">Running on this computer only. Nothing you enter leaves it, except when a step says it checks with GitHub.</span>
+    <span class="foot-actions">
+      <button id="resetBtn" type="button" class="link">Reset progress</button>
+      <button id="quitBtn" type="button" class="link">Quit setup</button>
+    </span>
+  </footer>
+  <div id="dialog" class="dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="dialog-box">
+      <h2 id="dialogTitle"></h2>
+      <p id="dialogText"></p>
+      <div class="row">
+        <button id="dialogCancel" type="button" class="secondary">Cancel</button>
+        <button id="dialogOk" type="button" class="danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

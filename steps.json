@@ -1,0 +1,1096 @@
+{
+  "schemaVersion": 1,
+  "title": "Starlight Grid setup",
+  "sections": [
+    {
+      "id": "start",
+      "title": "Before you start"
+    },
+    {
+      "id": "github",
+      "title": "GitHub"
+    },
+    {
+      "id": "locations",
+      "title": "Private folders"
+    },
+    {
+      "id": "agent",
+      "title": "Agent GitHub access"
+    },
+    {
+      "id": "identity",
+      "title": "Commit identity"
+    },
+    {
+      "id": "npm",
+      "title": "npm packages"
+    },
+    {
+      "id": "workshop",
+      "title": "This Mac"
+    },
+    {
+      "id": "plan",
+      "title": "Plan checks"
+    },
+    {
+      "id": "finish",
+      "title": "Finish"
+    }
+  ],
+  "steps": [
+    {
+      "id": "welcome",
+      "section": "start",
+      "type": "info",
+      "title": "Welcome to Starlight Grid setup",
+      "summary": "This sets up your own Starlight Grid workshop on this Mac. A local setup takes about 10 minutes, and connecting GitHub adds more.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "A workshop is your own virtual enterprise of agents that builds products. This wizard checks your tools, creates your folders, and, if you want your agents to push code to GitHub, walks you through the accounts and keys they use. Each step tells you what you need at that point."
+        },
+        {
+          "type": "p",
+          "text": "Nothing is installed without you. Your progress is saved, so you can quit and come back. Nothing you enter leaves this computer, except where a step says it checks with GitHub."
+        }
+      ],
+      "why": "So you know what this will and will not do before it changes anything on your Mac."
+    },
+    {
+      "id": "tools",
+      "section": "start",
+      "type": "action",
+      "title": "Check your tools",
+      "summary": "A quick look at what is already on this Mac, and whether you are running the official copy of Starlight Grid. Missing items are not a problem yet, and each one links to where to get it.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The wizard itself only needs **git** and **Python 3**, which you already have. The others are needed later, and this shows you where you stand. The last line says whether you run the official copy (**stock**, which receives updates) or a **fork** (which you maintain yourself). It changes nothing."
+        }
+      ],
+      "action": "check_tools",
+      "button": "Check my tools",
+      "why": "Your agents build and test .NET and Angular code and run on Claude Code. A missing tool shows up here, with a link, instead of as a confusing error halfway through a build. Whether you run the official copy or a fork decides how updates reach you."
+    },
+    {
+      "id": "github-mode",
+      "section": "start",
+      "type": "form",
+      "title": "Will your agents push to GitHub?",
+      "summary": "This decides which accounts you set up. To change it later, use Reset progress in the wizard and answer again.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**Separate agent account (recommended).** Your agents push code to your GitHub repositories as their own GitHub user. Every agent commit is clearly theirs, their access can be limited or revoked without touching your own login, and you approve what merges.",
+            "**Your own account.** Your agents push as you. It is simpler, and fine if your repositories are private and you do not mind your name on the commits. The trade-off: the agents' token and keys can do anything you can on the repositories they cover, so there is less separation.",
+            "**Local only.** No GitHub account, agent user, or npm scope. Your agents commit to repositories on this Mac, and nothing is pushed or published. The wizard skips the GitHub, agent access, and npm sections."
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "key": "github_mode",
+          "label": "How should your agents work with GitHub?",
+          "type": "select",
+          "default": "agent",
+          "required": true,
+          "options": [
+            {
+              "value": "agent",
+              "label": "Separate agent account (recommended)"
+            },
+            {
+              "value": "own",
+              "label": "Your own GitHub account (agents commit as you)"
+            },
+            {
+              "value": "local",
+              "label": "Local only (no GitHub)"
+            }
+          ]
+        }
+      ],
+      "why": "Your agents need somewhere to put the code they write, and GitHub is where most people keep it. This choice decides which accounts and keys you set up, and how much separation there is between your agents and your own login."
+    },
+    {
+      "id": "github-owner",
+      "section": "github",
+      "type": "form",
+      "title": "Who owns the repositories?",
+      "summary": "Repositories live under one GitHub owner: an organization (recommended) or your personal account.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "**You will need:** a GitHub account of your own, to own the repositories (or to create an organization)."
+        },
+        {
+          "type": "p",
+          "text": "If you do not have the owner yet, create it first. You can use the links below, then come back."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "GitHub: create an organization",
+              "url": "https://github.com/account/organizations/new"
+            },
+            {
+              "label": "GitHub: create an account",
+              "url": "https://github.com/signup"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Saving looks the name up on GitHub's public pages, with no sign-in, to confirm it exists and is the type you chose. Only the name is sent. If you will create it later, you can continue anyway when the check fails."
+        }
+      ],
+      "fields": [
+        {
+          "key": "owner_type",
+          "label": "Owner type",
+          "type": "select",
+          "default": "organization",
+          "required": true,
+          "options": [
+            {
+              "value": "organization",
+              "label": "Organization"
+            },
+            {
+              "value": "personal",
+              "label": "Personal account"
+            }
+          ],
+          "help": "Who owns the repositories on GitHub. Both work."
+        },
+        {
+          "key": "owner_name",
+          "label": "Owner name",
+          "type": "text",
+          "required": true,
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+          "patternMessage": "Letters, numbers, and hyphens only (as GitHub allows).",
+          "help": "The GitHub organization or username that owns the repositories. Its lowercase form is used for the other defaults."
+        }
+      ],
+      "when": {
+        "github_mode": "agent"
+      },
+      "why": "Every repository the agents create needs an owner on GitHub. Naming it now lets the wizard set sensible defaults and fill in repository locations for you. The check on save catches a typo or wrong account type now, instead of when the agents first try to push.",
+      "afterSave": "check_owner",
+      "afterSaveOverridable": true
+    },
+    {
+      "id": "github-owner-own",
+      "section": "github",
+      "type": "form",
+      "when": {
+        "github_mode": "own"
+      },
+      "title": "Your GitHub username",
+      "summary": "Your agents work in your own personal GitHub account, so the repositories live there and the agents commit as you.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "**You will need:** a GitHub account of your own. If you do not have one yet, create it first, then come back."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "GitHub: create an account",
+              "url": "https://github.com/signup"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "From your answer in 1.4 the wizard already knows the owner is a **personal account** and that the agents use this same username, so this is the only question."
+        },
+        {
+          "type": "note",
+          "text": "Saving looks the name up on GitHub's public pages, with no sign-in, to confirm it exists and is the type you chose. Only the name is sent. If you will create it later, you can continue anyway when the check fails."
+        }
+      ],
+      "fields": [
+        {
+          "key": "owner_name",
+          "label": "Your GitHub username",
+          "type": "text",
+          "required": true,
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+          "patternMessage": "Letters, numbers, and hyphens only (as GitHub allows).",
+          "help": "Exactly as it appears on GitHub."
+        }
+      ],
+      "infer": {
+        "set": {
+          "owner_type": "personal"
+        },
+        "copy": {
+          "agent_username": "owner_name"
+        }
+      },
+      "why": "The owner is you, and the agents commit under your username, so a single answer sets both. The check on save catches a typo or wrong account type now, instead of when the agents first try to push.",
+      "afterSave": "check_owner",
+      "afterSaveOverridable": true
+    },
+    {
+      "id": "where",
+      "section": "locations",
+      "type": "form",
+      "title": "Where Starlight Grid keeps its data",
+      "summary": "Starlight Grid keeps your secrets and your own data in one folder beside your workspace. Keep the default unless you have a reason not to.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Your workspace folder is **{root}**, and your settings live in **{operator}**. Secrets and your own data go in a separate folder beside it, **{support}**, so agents working in the workspace cannot read them."
+        },
+        {
+          "type": "note",
+          "text": "**Recommended: keep the default.** Secrets are part of how Starlight Grid works, and the backup advice and sandbox rules later in this setup all assume this location. You can change it, but moving it later means moving the files yourself."
+        }
+      ],
+      "fields": [
+        {
+          "key": "base",
+          "label": "Data folder",
+          "type": "text",
+          "default": "{support}",
+          "required": true,
+          "path": true,
+          "help": "Leave as is to use the default. A different folder must be outside your workspace."
+        }
+      ],
+      "why": "Secrets and your own data must live outside the workspace, because agents can write inside it. A fixed, predictable default keeps the sandbox, backups and updates consistent for everyone."
+    },
+    {
+      "id": "locations",
+      "section": "locations",
+      "type": "action",
+      "title": "Create folders, config, and secrets file",
+      "summary": "Creates your folders, writes your settings file, and creates an empty secrets file with private permissions.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "**{operator}** holds your settings and progress (agents may read it, so it never holds a secret).",
+            "**{home}** is for your own use of the products (agents cannot read it).",
+            "**{secrets}** holds the secrets file and the agent's SSH keys (mode 700, agents cannot read it).",
+            "**{secrets}/starlight.secrets.env** is created from the template with mode 600. Nothing is overwritten if it already exists."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "The secrets folder must be outside every git repository. The wizard refuses to continue if it is not."
+        }
+      ],
+      "action": "create_locations",
+      "button": "Create them",
+      "why": "This creates the folders and the private secrets file that everything later depends on, with permissions that keep other users and the agents out."
+    },
+    {
+      "id": "a-signup",
+      "section": "agent",
+      "type": "manual",
+      "title": "Create the agent account",
+      "summary": "Do this in a private or incognito browser window, so you are not signed in as yourself. The next step asks you for the username and email you used.",
+      "blocks": [
+        {
+          "type": "note",
+          "text": "**Have ready for this and the next steps:** access to the agent's email inbox, an **authenticator app** for two-factor authentication, and a **password manager** to keep the recovery codes."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Open a **private or incognito** window and go to github.com.",
+            "Sign up with an email you can read, **not** your personal GitHub email. It can be a plus address on your own mailbox, an alias, or a separate mailbox.",
+            "Choose any username that is free. GitHub tells you if it is taken. Pick something that makes it clear this is an agent account.",
+            "Verify the email, then **write down the username and the email**. The next step asks for them."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "If the verification email does not arrive, check spam. Forwarded mail is often filtered."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "GitHub: create an account",
+              "url": "https://github.com/signup"
+            }
+          ]
+        }
+      ],
+      "confirm": "I created the account and verified its email",
+      "when": {
+        "github_mode": "agent"
+      },
+      "why": "GitHub needs a real account for the agents to push code as. A private window keeps you from accidentally signing up while signed in as yourself, and creating it first means you only tell the wizard details that already exist."
+    },
+    {
+      "id": "agent-identity",
+      "section": "agent",
+      "type": "form",
+      "title": "Tell the wizard about the agent account",
+      "summary": "Enter the username and email you used to create the agent account. The wizard checks that the account exists on GitHub.",
+      "blocks": [
+        {
+          "type": "note",
+          "text": "The username must belong to a **separate GitHub user**, never your own login. The email goes straight into your secrets file and is never shown again."
+        },
+        {
+          "type": "note",
+          "text": "Saving looks the username up on GitHub's public pages, with no sign-in, to confirm the account exists. Only the username is sent. If you cannot check right now, you can continue anyway."
+        }
+      ],
+      "fields": [
+        {
+          "key": "agent_username",
+          "label": "The agent account's username",
+          "type": "text",
+          "default": "",
+          "required": true,
+          "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$",
+          "patternMessage": "Letters, numbers, and hyphens only (as GitHub allows).",
+          "help": "Exactly as it appears on GitHub."
+        },
+        {
+          "key": "agent_email",
+          "label": "The email you signed up with",
+          "type": "email",
+          "required": true,
+          "private": true,
+          "secret_key": "AGENT_EMAIL",
+          "pattern": "^[^@\\s,#]+@[^@\\s,#]+\\.[^@\\s,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "Kept in your secrets file only."
+        }
+      ],
+      "afterSave": "check_agent_username",
+      "when": {
+        "github_mode": "agent"
+      },
+      "why": "The wizard needs the real username to check the account exists and to verify the key and token later, and the email so you can find the mail GitHub sends. A separate GitHub user also keeps the agents' commits clearly theirs and their access revocable without touching your own login.",
+      "afterSaveOverridable": true
+    },
+    {
+      "id": "a-2fa",
+      "section": "agent",
+      "type": "manual",
+      "title": "Turn on two-factor authentication",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Signed in as **{agent_username}**, open Settings, then Password and authentication.",
+            "Turn on 2FA with an authenticator app.",
+            "Save the recovery codes in your password manager. Do not download them to a loose file. You will move them offline in a later step."
+          ]
+        }
+      ],
+      "confirm": "2FA is on and the recovery codes are in my password manager",
+      "when": {
+        "github_mode": "agent"
+      },
+      "why": "This account holds a token that can write to your repositories. Two-factor authentication means a stolen password alone is not enough to use it."
+    },
+    {
+      "id": "a-profile",
+      "section": "agent",
+      "type": "manual",
+      "title": "Profile and private commit email",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Set the name to **Starlight Agent** and the bio to **Automation account for Starlight Grid**. GitHub allows one machine account alongside your own, and the label makes its purpose clear.",
+            "In Settings, then Emails, turn on **Keep my email addresses private**. Git commits will use GitHub's no-reply address (`<id>+{agent_username}@users.noreply.github.com`), so the real address never appears in commit history."
+          ]
+        }
+      ],
+      "confirm": "The profile is set and my email is private",
+      "when": {
+        "github_mode": "agent"
+      },
+      "why": "A clear name and bio say what the account is, which GitHub expects of a machine account. Keeping its email private stops the address appearing in commit history."
+    },
+    {
+      "id": "a-access-org",
+      "section": "agent",
+      "type": "manual",
+      "when": {
+        "owner_type": "organization",
+        "github_mode": "agent"
+      },
+      "title": "Give the agent access to the organization",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "As **yourself**, open the **{owner_name}** organization, then People, then Invite member.",
+            "Invite **{agent_username}** with the role **Member**.",
+            "Switch to the agent account and accept the invitation."
+          ]
+        }
+      ],
+      "confirm": "The agent accepted the invitation",
+      "why": "The agent account can only push where it has been given access. Membership of your organization is how it gets it."
+    },
+    {
+      "id": "a-access-personal",
+      "section": "agent",
+      "type": "manual",
+      "when": {
+        "owner_type": "personal",
+        "github_mode": "agent"
+      },
+      "title": "Give the agent access to your repositories",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "As **yourself**, open each repository, then Settings, then Collaborators.",
+            "Add **{agent_username}** with **Write** access.",
+            "Switch to the agent account and accept each invitation."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "The repositories do not exist yet, so you may come back to this later. Branch protection is then set per repository (roadmap 0.14)."
+        }
+      ],
+      "confirm": "I understand and will add the agent to each repository",
+      "skippable": true,
+      "why": "The agent account can only push where it has been given access. On a personal account, that is granted per repository."
+    },
+    {
+      "id": "a-org-settings",
+      "section": "agent",
+      "type": "manual",
+      "when": {
+        "owner_type": "organization",
+        "github_mode": "agent"
+      },
+      "title": "Organization settings",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "As yourself, open **{owner_name}**, then Settings, then Member privileges:"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Base permissions: **Write** (the organization has only you and the agent).",
+            "Repository creation: allow **Public** repositories."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "The agent will be an admin of repositories it creates, so the organization's branch rules (roadmap 0.14) are what protect `main`."
+        }
+      ],
+      "confirm": "The organization settings are done",
+      "why": "These settings decide what the agent may do in your organization, and the organization's branch rules are what protect `main` from it."
+    },
+    {
+      "id": "a-keys",
+      "section": "agent",
+      "type": "action",
+      "title": "Generate the agent's SSH keys",
+      "summary": "Two keys: one to sign in, and a separate one to sign commits.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The wizard generates both keys itself, in **{secrets}/agent**, so a private key never passes through this page. Existing keys are kept and never overwritten."
+        },
+        {
+          "type": "note",
+          "text": "The keys have no passphrase because the pipeline runs unattended. The agent sandbox (roadmap 0.18) is what keeps agents from reading this folder."
+        }
+      ],
+      "action": "generate_ssh_keys",
+      "button": "Generate the keys",
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "SSH keys let the agents prove who they are to GitHub without a password. A separate key for signing commits lets GitHub mark them Verified."
+    },
+    {
+      "id": "a-add-keys",
+      "section": "agent",
+      "type": "manual",
+      "title": "Add the public keys to the agent account",
+      "summary": "Signed in to {account_label}: Settings, then SSH and GPG keys, then New SSH key. These are public keys and safe to copy.",
+      "onOpen": "read_public_keys",
+      "blocks": [
+        {
+          "type": "note",
+          "when": {
+            "github_mode": "own"
+          },
+          "text": "These keys act as **you**. Anyone who holds them can push to every repository you can. They stay in your private folder, which agents cannot read."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Click **New SSH key**. Give the first key the title below, set its key type to **Authentication Key**, and paste the key.",
+            "Add the second key the same way, with its own title below and the key type **Signing Key**."
+          ]
+        },
+        {
+          "type": "copy",
+          "label": "Title for the authentication key",
+          "value": "Starlight Grid agent (authentication)"
+        },
+        {
+          "type": "data",
+          "key": "public_keys.auth",
+          "label": "Authentication key"
+        },
+        {
+          "type": "copy",
+          "label": "Title for the signing key",
+          "value": "Starlight Grid agent (signing)"
+        },
+        {
+          "type": "data",
+          "key": "public_keys.signing",
+          "label": "Signing key"
+        }
+      ],
+      "confirm": "Both keys are added to the agent account",
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "GitHub only trusts keys you have registered with the account. Until you add them, every push fails."
+    },
+    {
+      "id": "a-test",
+      "section": "agent",
+      "type": "action",
+      "title": "Test the agent's key",
+      "summary": "Checks that GitHub accepts the key and that it belongs to the right account, without touching your own SSH setup.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The test uses only the key the wizard generated and its own known-hosts file in **{secrets}/agent**. Your own `~/.ssh` is not read or changed. The signed-commit test happens later, in roadmap 0.13."
+        }
+      ],
+      "action": "ssh_test",
+      "button": "Run the test",
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "This proves the whole key setup works before anything depends on it, and that the key belongs to the account you intended."
+    },
+    {
+      "id": "a-token",
+      "section": "agent",
+      "type": "form",
+      "title": "Create the agent's access token",
+      "summary": "Signed in to {account_label}. The token goes straight into your secrets file and is never shown or logged.",
+      "blocks": [
+        {
+          "type": "note",
+          "when": {
+            "github_mode": "own"
+          },
+          "text": "This token lets the agents act as **you** on every repository it covers. Where you can, choose a token limited to the repositories you want them to use."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Open Settings, then Developer settings, then Personal access tokens, then **Tokens (classic)**. (Fine-grained tokens cannot publish GitHub Packages.)",
+            "Click **Generate new token**, then **Generate new token (classic)**, and enter this in the **Note** field. It only labels the token, so you can recognise it later."
+          ]
+        },
+        {
+          "type": "copy",
+          "label": "Note for the token",
+          "value": "Starlight Grid agent pipeline"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Select the scopes **repo**, **workflow**, **read:org**, and **write:packages**.",
+            "Set the expiry to **90 days**, then add the renewal reminder below to your calendar."
+          ]
+        },
+        {
+          "type": "reminder",
+          "title": "Renew the Starlight Grid agent's GitHub token",
+          "daysFromNow": 80,
+          "details": "The agent's GitHub token expires in about 10 days. Create a new one at the link below with the same scopes, then enter it in the Starlight Grid setup wizard or replace it in your secrets file.\nhttps://github.com/settings/tokens"
+        },
+        {
+          "type": "list",
+          "items": [
+            "Paste the token below. The wizard checks it with GitHub and confirms it belongs to **{agent_username}**."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Do not save the token as a separate file, and never paste it anywhere else, including in a chat."
+        }
+      ],
+      "fields": [
+        {
+          "key": "gh_token",
+          "label": "Agent token",
+          "type": "secret",
+          "required": true,
+          "private": true,
+          "secret_key": "GH_AGENT_TOKEN",
+          "pattern": "^[A-Za-z0-9_]{20,255}$",
+          "patternMessage": "That does not look like a GitHub token."
+        }
+      ],
+      "afterSave": "verify_token",
+      "afterSaveRequired": true,
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "The token lets the pipeline use GitHub's API: open pull requests, create repositories, and publish packages. It lives in the secrets file and expires, so a leak is limited in time."
+    },
+    {
+      "id": "commit-identity-agent",
+      "section": "identity",
+      "type": "form",
+      "when": {
+        "github_mode": "agent"
+      },
+      "title": "Commit identity for the agent account",
+      "summary": "Filled in from the agent account, so you can usually just continue.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The name is the agent's username, and the email is GitHub's **no-reply** address for that account, which the wizard worked out when it checked the account. This is what shows on every agent commit. Your own git settings are never changed."
+        }
+      ],
+      "fields": [
+        {
+          "key": "git_name",
+          "label": "Commit name",
+          "type": "text",
+          "default": "{agent_username}",
+          "required": true,
+          "pattern": "^[^<>\\r\\n]{1,100}$",
+          "patternMessage": "Up to 100 characters, with no < or >.",
+          "help": "The name shown on the agents' commits."
+        },
+        {
+          "key": "git_email",
+          "label": "Commit email",
+          "type": "email",
+          "default": "{noreply_email}",
+          "required": true,
+          "pattern": "^[^@\\s<>,#]+@[^@\\s<>,#]+\\.[^@\\s<>,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "GitHub's no-reply address for the agent account, built from its numeric id. The wizard reads the id from GitHub when it checks the username in 4.2. If it could not, type the address from the agent account's GitHub email settings."
+        }
+      ],
+      "why": "Git will not record a commit without a name and email. This sets what the agents put on their commits, and it leaves your own git settings untouched."
+    },
+    {
+      "id": "commit-identity-own",
+      "section": "identity",
+      "type": "form",
+      "when": {
+        "github_mode": "own"
+      },
+      "title": "Commit identity for your account",
+      "summary": "The agents commit as you. This is the name and email on those commits.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The default is your username and GitHub's **no-reply** address, so your real email stays out of the history. You can instead copy the identity from your own git configuration, or type your own. Your own git settings are never changed."
+        },
+        {
+          "type": "note",
+          "text": "Whatever you choose appears on every commit the agents make, including in public history if you ever push a repository publicly."
+        }
+      ],
+      "prefill": {
+        "action": "read_git_identity",
+        "label": "Use my existing git identity",
+        "map": {
+          "name": "git_name",
+          "email": "git_email"
+        }
+      },
+      "fields": [
+        {
+          "key": "git_name",
+          "label": "Commit name",
+          "type": "text",
+          "default": "{owner_name}",
+          "required": true,
+          "pattern": "^[^<>\\r\\n]{1,100}$",
+          "patternMessage": "Up to 100 characters, with no < or >.",
+          "help": "The name shown on the agents' commits. Your GitHub username unless you change it."
+        },
+        {
+          "key": "git_email",
+          "label": "Commit email",
+          "type": "email",
+          "default": "{noreply_email}",
+          "required": true,
+          "pattern": "^[^@\\s<>,#]+@[^@\\s<>,#]+\\.[^@\\s<>,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "GitHub's no-reply address for your account, built from its numeric id. The wizard reads the id from GitHub when it checks your username. If it could not, type the address from your GitHub email settings (Settings, then Emails)."
+        }
+      ],
+      "why": "Git will not record a commit without a name and email. This sets what the agents put on their commits, and it leaves your own git settings untouched."
+    },
+    {
+      "id": "commit-identity-local",
+      "section": "identity",
+      "type": "form",
+      "when": {
+        "github_mode": "local"
+      },
+      "title": "Commit identity for local-only work",
+      "summary": "Even with no GitHub, every commit needs a name and email. The defaults are safe, and you can change them.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "The defaults say who made the commit and contain nothing personal. You can instead copy the identity from your own git configuration, or type your own. Your own git settings are never changed."
+        },
+        {
+          "type": "note",
+          "text": "These repositories stay on this Mac. If you ever push one to GitHub, the name and email you choose here will be in its history."
+        }
+      ],
+      "prefill": {
+        "action": "read_git_identity",
+        "label": "Use my existing git identity",
+        "map": {
+          "name": "git_name",
+          "email": "git_email"
+        }
+      },
+      "fields": [
+        {
+          "key": "git_name",
+          "label": "Commit name",
+          "type": "text",
+          "default": "Starlight Agent",
+          "required": true,
+          "pattern": "^[^<>\\r\\n]{1,100}$",
+          "patternMessage": "Up to 100 characters, with no < or >.",
+          "help": "The name shown on the agents' commits."
+        },
+        {
+          "key": "git_email",
+          "label": "Commit email",
+          "type": "email",
+          "default": "agent@starlight.invalid",
+          "required": true,
+          "pattern": "^[^@\\s<>,#]+@[^@\\s<>,#]+\\.[^@\\s<>,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "A clearly fake address is fine, and keeps nothing personal in the history."
+        }
+      ],
+      "why": "Git will not record a commit without a name and email, even for repositories that never leave this Mac. This sets what the agents put on their commits, and it leaves your own git settings untouched."
+    },
+    {
+      "id": "npm-account",
+      "section": "npm",
+      "type": "manual",
+      "title": "npm account and organization",
+      "summary": "Needed only if you will publish packages under your own scope. Skip this section otherwise.",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "**You will need:** an email address for the npm account. This section is only for publishing packages under your own scope."
+        },
+        {
+          "type": "list",
+          "items": [
+            "Create an npm account, using the email you plan to give below.",
+            "Create an organization with the scope name you want. The scope is the name after the @.",
+            "Turn on 2FA and add a second owner so you cannot lock yourself out."
+          ]
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "npm: create an account",
+              "url": "https://www.npmjs.com/signup"
+            },
+            {
+              "label": "npm: create an organization",
+              "url": "https://www.npmjs.com/org/create"
+            },
+            {
+              "label": "npm: about scopes",
+              "url": "https://docs.npmjs.com/about-scopes"
+            }
+          ]
+        }
+      ],
+      "confirm": "My npm account and organization are ready",
+      "skippable": true,
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "npm scopes are owned by an account or organization, so it has to exist before you can publish packages under your own scope."
+    },
+    {
+      "id": "npm-scope",
+      "section": "npm",
+      "type": "form",
+      "title": "Your npm scope",
+      "summary": "The scope your packages publish under.",
+      "blocks": [
+        {
+          "type": "note",
+          "text": "A suggestion only. Use any scope you own, and check it is free on npmjs.com."
+        }
+      ],
+      "fields": [
+        {
+          "key": "npm_scope",
+          "label": "npm scope",
+          "type": "text",
+          "default": "@{slug}",
+          "required": true,
+          "pattern": "^@[a-z0-9][a-z0-9._-]{0,213}$",
+          "patternMessage": "Lowercase, starting with @.",
+          "help": "A suggestion only. Use any scope you own, and check it is free on npmjs.com."
+        },
+        {
+          "key": "npm_email",
+          "label": "npm account email (optional)",
+          "type": "email",
+          "required": false,
+          "private": true,
+          "secret_key": "NPM_EMAIL",
+          "pattern": "^$|^[^@\\s,#]+@[^@\\s,#]+\\.[^@\\s,#]+$",
+          "patternMessage": "Not a valid email address."
+        }
+      ],
+      "skippable": true,
+      "when": {
+        "github_mode": [
+          "agent",
+          "own"
+        ]
+      },
+      "why": "The scope is the prefix on your published packages. Choosing it now lets later steps and the project template use it."
+    },
+    {
+      "id": "b-machine",
+      "section": "workshop",
+      "type": "manual",
+      "title": "Machine settings",
+      "summary": "Starlight Grid runs unattended, so this Mac must stay on and be encrypted.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Full-disk encryption is on (FileVault).",
+            "The machine stays on, with automatic sleep and automatic restart off. Check System Settings, then Energy (or Battery on a laptop)."
+          ]
+        }
+      ],
+      "check": "check_machine",
+      "confirm": "These settings are right for this Mac",
+      "skippable": true,
+      "why": "Agents run unattended for hours. A machine that sleeps, restarts, or is not encrypted would interrupt their work or expose your keys."
+    },
+    {
+      "id": "b-backup",
+      "section": "workshop",
+      "type": "manual",
+      "title": "Backups",
+      "summary": "Back up your agents' work records and your own product data. Use whichever backup method you trust. Time Machine is the built-in one on a Mac.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "A backup is running, with Time Machine or your own method.",
+            "Both **{root}** (your workspace) and **{base}** (your data folder) are included in it.",
+            "The backup is **encrypted**, because it contains your secrets folder."
+          ]
+        }
+      ],
+      "confirm": "My backups are on, include both folders, and are encrypted",
+      "skippable": true,
+      "why": "Your agents' work records and your product data live on this Mac, and a backup is the only recovery from a disk failure. Encryption protects your secrets if the backup disk is lost."
+    },
+    {
+      "id": "b-recovery",
+      "section": "workshop",
+      "type": "manual",
+      "title": "Keep recovery codes offline",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Move every 2FA recovery code you saved during this setup into your password manager and a printed or offline encrypted copy.",
+            "Delete any loose copy, for example a recovery-codes text file in Downloads.",
+            "Never keep them in a cloud-synced folder."
+          ]
+        }
+      ],
+      "confirm": "My recovery codes are offline and no loose copy remains",
+      "why": "Recovery codes are the only way back into an account if you lose your authenticator. A loose copy in Downloads is a way for someone else to get in."
+    },
+    {
+      "id": "c-terms",
+      "section": "plan",
+      "type": "manual",
+      "title": "Unattended use terms",
+      "blocks": [
+        {
+          "type": "p",
+          "text": "Read the terms that apply to your plan, and the Claude Code documentation on unattended (headless) use. Confirm that running Claude Code non-interactively under your plan is permitted. Nobody can check this for you."
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Consumer Terms of Service (Free, Pro, and Max plans)",
+              "url": "https://www.anthropic.com/legal/consumer-terms"
+            },
+            {
+              "label": "Commercial Terms of Service (Team, Enterprise, and API)",
+              "url": "https://www.anthropic.com/legal/commercial-terms"
+            },
+            {
+              "label": "Usage Policy",
+              "url": "https://www.anthropic.com/legal/aup"
+            },
+            {
+              "label": "Claude Code: legal and compliance",
+              "url": "https://code.claude.com/docs/en/legal-and-compliance"
+            },
+            {
+              "label": "Claude Code: running it non-interactively (headless)",
+              "url": "https://code.claude.com/docs/en/headless"
+            }
+          ]
+        }
+      ],
+      "confirm": "I read the terms and unattended use is permitted on my plan",
+      "skippable": true,
+      "why": "Running Claude Code unattended may not be allowed on every plan. Finding out now avoids a pipeline that gets blocked later."
+    },
+    {
+      "id": "c-models",
+      "section": "plan",
+      "type": "form",
+      "title": "Which models does your plan allow?",
+      "summary": "Saved to your settings. Leave it empty if you are not sure.",
+      "fields": [
+        {
+          "key": "models_allowed",
+          "label": "Allowed models",
+          "type": "multiselect",
+          "required": false,
+          "default": [],
+          "options": [
+            {
+              "value": "haiku",
+              "label": "Haiku"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet"
+            },
+            {
+              "value": "opus",
+              "label": "Opus"
+            }
+          ]
+        }
+      ],
+      "skippable": true,
+      "why": "Agents choose a model by the size of the job (Fast, Balanced, Reasoning). Knowing which models your plan allows lets the pipeline map those tiers to models that will work, when it is set up (roadmap 0.11)."
+    },
+    {
+      "id": "project-settings",
+      "section": "finish",
+      "type": "form",
+      "title": "Project settings (optional)",
+      "summary": "Sensible defaults for everything else. Change them now or leave them.",
+      "fields": [
+        {
+          "key": "license",
+          "label": "License",
+          "type": "select",
+          "default": "MIT",
+          "required": true,
+          "options": [
+            {
+              "value": "MIT",
+              "label": "MIT"
+            },
+            {
+              "value": "Apache-2.0",
+              "label": "Apache-2.0 (adds a patent grant)"
+            }
+          ]
+        },
+        {
+          "key": "local_feed",
+          "label": "Local package feed folder",
+          "type": "text",
+          "default": "{feed}",
+          "required": true,
+          "path": true,
+          "help": "Where packages your agents build are kept on this Mac, so your products can use each other before anything is published. Agents may read it. It holds no secrets."
+        }
+      ],
+      "skippable": true,
+      "why": "These are defaults for things you may not care about yet. They are easy to change later."
+    },
+    {
+      "id": "finish",
+      "section": "finish",
+      "type": "action",
+      "title": "Finish setup",
+      "summary": "Saves your settings, fetches the next repositories, and starts Starlight Grid Nexus.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Writes the final settings file.",
+            "Fetches three repositories into your workspace, when they are published: `governance` (the rules and plan your agents follow), `claude-library` (the definitions of your agents), and `nexus` (the dashboard where you watch and direct your agents).",
+            "Starts `nexus/Initialize.command`, then this wizard exits."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Not part of this setup: the long-lived Claude token (`claude setup-token`) and a headless test run are needed only when the pipeline first calls Claude unattended, so they come later (roadmap 0.11). When you create the token, it goes in your secrets file, never in a chat or a repository."
+        }
+      ],
+      "action": "finish",
+      "button": "Finish",
+      "why": "This writes your final settings and fetches the rest of Starlight Grid, so your agents have the rules they follow and their definitions to work from."
+    }
+  ]
+}
