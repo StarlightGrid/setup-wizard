@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)   # python is started with -I, which drops the script folder from sys.path
 
 import actions  # noqa: E402,F401  (registers the allowlist)
-from core import REPO, Wizard, secrets_set  # noqa: E402
+from core import MAINTAINER_STEPS_PATH, REPO, Wizard, secrets_set  # noqa: E402
 
 STATIC = os.path.join(HERE, "static")
 STATIC_FILES = {
@@ -251,12 +251,14 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="check the wizard files and exit; changes nothing")
     ap.add_argument("--no-browser", action="store_true", help="do not open a browser")
     ap.add_argument("--port", type=int, default=0, help="port (default: a random free port)")
+    ap.add_argument("--maintainer", action="store_true",
+                    help="also show the steps only the brand owner needs when building everything from scratch (steps.maintainer.json)")
     args = ap.parse_args(argv)
 
     if args.check:
         try:
             from core import load_steps
-            spec = load_steps()
+            spec = load_steps(maintainer_path=MAINTAINER_STEPS_PATH)   # checks both files, merged
             import actions as a
             known = set(a.ACTIONS)
             for s in spec["steps"]:
@@ -270,7 +272,7 @@ def main(argv=None):
         return 0
 
     log = Logger()
-    wizard = Wizard(log=log)
+    wizard = Wizard(log=log, maintainer=args.maintainer)
     token = secrets.token_urlsafe(32)
     quit_event = threading.Event()
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), None)
@@ -279,7 +281,7 @@ def main(argv=None):
     url = "http://127.0.0.1:%d/#token=%s" % (port, token)
 
     print()
-    print("    Starlight Grid setup wizard")
+    print("    Starlight Grid setup wizard%s" % (" (maintainer: includes the from-scratch steps)" if args.maintainer else ""))
     print("    Running on this computer only (127.0.0.1). Workspace: %s" % wizard.root)
     print("    Open this address if your browser does not open by itself:")
     print("    %s" % url)

@@ -16,6 +16,7 @@ import urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 STEPS_PATH = os.path.join(REPO, "steps.json")
+MAINTAINER_STEPS_PATH = os.path.join(REPO, "steps.maintainer.json")
 TEMPLATE_SECRETS = os.path.join(REPO, "templates", "secrets.example.env")
 UPSTREAM_PATH = os.path.join(REPO, "upstream.json")
 
@@ -54,6 +55,15 @@ def repo_state(path):
     return "modified" if out else "clean"
 
 
+GITHUB_URL = re.compile(r"^(?:https://|ssh://git@|git@)github\.com[/:]([A-Za-z0-9-]+)(?:/.*)?$", re.I)
+
+
+def github_org(url):
+    """The owner in a GitHub URL, lowercased, however it was cloned (HTTPS or SSH); None if not GitHub."""
+    m = GITHUB_URL.match((url or "").strip())
+    return m.group(1).lower() if m else None
+
+
 def edition_info(repo=REPO, upstream=None):
     """Stock: fetches from the official organization, is a clean clone of it, and has no local changes.
     Fork: anything else (Charter 2.13.13)."""
@@ -61,7 +71,7 @@ def edition_info(repo=REPO, upstream=None):
     state = repo_state(repo)
     code, origin = git_out(repo, "remote", "get-url", "origin")
     origin = origin if code == 0 else ""
-    official = lambda u: u.rstrip("/").lower().startswith(OFFICIAL_ORG_URL.lower())
+    official = lambda u: github_org(u) is not None and github_org(u) == github_org(OFFICIAL_ORG_URL)
     reasons = []
     if not official(upstream):
         reasons.append("it fetches from %s, not the official organization" % upstream)
@@ -75,16 +85,37 @@ KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 SAFE_SECRET_VALUE = re.compile(r"^[A-Za-z0-9_.@+,:/=~-]*$")
 
 
-def load_steps(path=STEPS_PATH):
+def load_steps(path=STEPS_PATH, maintainer_path=None):
+    """The step definitions. With maintainer_path, the maintainer-only sections (steps.maintainer.json) are
+    merged in: each one goes right after the section it names in "after", and is marked "maintainer"."""
     with open(path, encoding="utf-8") as f:
         spec = json.load(f)
+    if maintainer_path:
+        with open(maintainer_path, encoding="utf-8") as f:
+            extra = json.load(f)
+        sections = list(spec["sections"])
+        for sec in extra["sections"]:
+            ids = [x["id"] for x in sections]
+            if sec.get("after") not in ids:
+                raise ValueError("maintainer section %s follows an unknown section %s" % (sec["id"], sec.get("after")))
+            at = ids.index(sec["after"]) + 1
+            while at < len(sections) and sections[at].get("maintainer"):
+                at += 1                     # keep maintainer sections that follow the same one in file order
+            sections.insert(at, dict({k: v for k, v in sec.items() if k != "after"}, maintainer=True))
+        mine = {x["id"] for x in extra["sections"]}
+        for st in extra["steps"]:
+            if st["section"] not in mine:
+                raise ValueError("maintainer step %s must be in a maintainer section" % st["id"])
+        spec = dict(spec, sections=sections, steps=spec["steps"] + extra["steps"])
     ids = [s["id"] for s in spec["steps"]]
     if len(ids) != len(set(ids)):
-        raise ValueError("steps.json has duplicate step ids")
-    sections = {s["id"] for s in spec["sections"]}
+        raise ValueError("the step files have duplicate step ids")
+    order = [s["id"] for s in spec["sections"]]
     for s in spec["steps"]:
-        if s["section"] not in sections:
+        if s["section"] not in order:
             raise ValueError("step %s has unknown section %s" % (s["id"], s["section"]))
+    # steps run section by section, in file order within a section
+    spec["steps"] = sorted(spec["steps"], key=lambda s: order.index(s["section"]))
     return spec
 
 
@@ -125,11 +156,18 @@ def reminder_view(b):
 def numbering(spec):
     """Stable legal numbers from steps.json order, so a number always means the same thing.
 
-    Sections are 1, 2, 3. Steps are 1.1, 1.2. Within a step, the instructions (list items) and then the
+    Sections are 1, 2, 3; maintainer-only sections are M1, M2, so they never shift the others. Steps are 1.1, 1.2. Within a step, the instructions (list items) and then the
     questions (fields) are 1.1.1, 1.1.2. A step that is hidden for some operators leaves a gap rather
     than renumbering the rest. Returns {step_id: {"num", "items": [[...] per block], "fields": [...]}}
     and {section_id: "n"}."""
-    sec_num = {s["id"]: str(i + 1) for i, s in enumerate(spec["sections"])}
+    sec_num, n, m = {}, 0, 0
+    for s in spec["sections"]:
+        if s.get("maintainer"):
+            m += 1
+            sec_num[s["id"]] = "M%d" % m
+        else:
+            n += 1
+            sec_num[s["id"]] = str(n)
     counts = {}
     out = {}
     for st in spec["steps"]:
@@ -211,10 +249,11 @@ def secrets_set(path, key, value):
 # ---------------------------------------------------------------- wizard state
 
 class Wizard:
-    def __init__(self, root=None, log=None, steps_path=STEPS_PATH):
+    def __init__(self, root=None, log=None, steps_path=STEPS_PATH, maintainer=False, maintainer_path=MAINTAINER_STEPS_PATH):
         self.root = os.path.realpath(root or os.environ.get("STARLIGHT_ROOT") or os.path.dirname(REPO))
         self.operator = os.path.join(self.root, "operator")
-        self.spec = load_steps(steps_path)
+        self.maintainer = bool(maintainer)
+        self.spec = load_steps(steps_path, maintainer_path if self.maintainer else None)
         self.steps = self.spec["steps"]
         self.by_id = {s["id"]: s for s in self.steps}
         self.nums, self.sec_nums = numbering(self.spec)
@@ -286,7 +325,7 @@ class Wizard:
             "slug": owner.lower(),
             "agent_username": a.get("agent_username", ""),
             "license": a.get("license", ""),
-            "npm_scope": a.get("npm_scope", ""),
+            "domain": a.get("domain", ""),
             "local_feed": a.get("local_feed", ""),
             "account_label": "your own GitHub account" if self.answer_or_default("github_mode") == "own" else "the agent account",
         }
@@ -413,6 +452,7 @@ class Wizard:
                                   "active": False, "reason": inactive_reason(s)})
             return {
                 "title": self.spec["title"],
+                "maintainer": self.maintainer,
                 "sections": [dict(s, num=self.sec_nums[s["id"]]) for s in self.spec["sections"]],
                 "steps": steps,
                 "current": self.current_id(),
@@ -493,14 +533,14 @@ class Wizard:
             "agent": {"username": a.get("agent_username", "")},
             "git": {"authorName": a.get("git_name", ""), "authorEmail": a.get("git_email", "")},
             "license": a.get("license", "MIT"),
-            "npmScope": a.get("npm_scope", ""),
+            "npmScope": ("@" + ctx["slug"]) if ctx["slug"] else "",     # GitHub Packages needs the owner's name
+            "domain": a.get("domain", ""),
             "localFeed": a.get("local_feed") or ctx["feed"],
             "paths": {
                 "root": ctx["root"], "operator": ctx["operator"], "base": ctx["base"],
                 "home": ctx["home"], "secrets": ctx["secrets"],
                 "secretsFile": os.path.join(ctx["secrets"], "starlight.secrets.env"),
             },
-            "modelsAllowed": a.get("models_allowed", []),
             "setupCompleted": bool(completed),
         }
         atomic_write(self.config_path, json.dumps(cfg, indent=2) + "\n", 0o644)

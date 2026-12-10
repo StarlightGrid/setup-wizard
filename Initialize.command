@@ -1,8 +1,10 @@
 #!/bin/sh
 # Starlight Grid setup wizard: Initialize (macOS). The bootstrapper runs this for you; you can also double-click it.
 # Every Starlight Grid repository has an Initialize.command (Charter 2.16).
-# Usage: Initialize.command [--check] [--no-browser]
+# Usage: Initialize.command [--check] [--no-browser] [--maintainer]
 #   --check       checks the wizard's own files and your tools, and changes nothing
+#   --maintainer  adds the steps only the brand owner needs to build everything from scratch
+#                 (domain, email, npm scope, machine settings, hosting), from steps.maintainer.json
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 CHECK_ONLY=0

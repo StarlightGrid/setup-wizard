@@ -5,6 +5,7 @@ The guided setup for a Starlight Grid deployment. [`bootstrapper`](../bootstrapp
 | Path | Purpose |
 | :--- | :--- |
 | `steps.json` | **The source of truth for every step**: the questions, defaults, instructions, and which checks run. The wizard renders it. |
+| `steps.maintainer.json` | Extra steps for the **maintainer** (the brand owner, building everything from scratch): domain, email, npm scope, always-on machine settings, hosting. Shown only with `--maintainer`. |
 | `wizard/server.py` | The local server (Python standard library only, Python 3.9 or later). |
 | `wizard/core.py` | Step state, validation, the settings file, and the secrets-file writer. |
 | `wizard/actions.py` | **The only operations the wizard can perform.** An allowlist of fixed functions. |
@@ -13,7 +14,15 @@ The guided setup for a Starlight Grid deployment. [`bootstrapper`](../bootstrapp
 | `tests/` | Tests that run the real server against a temporary workspace. |
 | `docs/DESIGN.md` | The full design. |
 | `docs/PHASE0_CEO_CHECKLIST.md` | A plain-text reference of the steps, **generated from `steps.json`**. Do not edit or fill it in. |
-| `tools/generate_checklist.py` | Regenerates that file. Run it after changing `steps.json`. The tests fail if it is out of date. |
+| `tools/generate_checklist.py` | Regenerates that file. Run it after changing either steps file. The tests fail if it is out of date. |
+
+## The maintainer path
+
+```sh
+./Initialize.command --maintainer
+```
+
+Runs the same wizard with the maintainer sections (M1, M2, and so on) added where they belong. Use it when you own the brand and are building the whole enterprise from the ground up. Everyone else leaves the flag off and never sees those steps.
 
 ## How it behaves
 

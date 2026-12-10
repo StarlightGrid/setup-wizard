@@ -10,7 +10,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "wizard"))
-from core import numbering  # noqa: E402  (the same numbering the wizard shows)
+from core import MAINTAINER_STEPS_PATH, load_steps, numbering  # noqa: E402  (the same steps and numbers the wizard shows)
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEPS = os.path.join(REPO, "steps.json")
@@ -20,7 +20,9 @@ HEADER = """# Setup steps (reference)
 
 > **Do not fill this in by hand, and do not edit it.** The setup wizard walks you through every step below: double-click `bootstrapper/Initialize.command`. This file is **generated from `steps.json`** by `tools/generate_checklist.py`, so it always matches the wizard. To change a step, change `steps.json` and run the generator.
 
-Numbers are stable: **3.2** always means the same step, and **3.2.1** an instruction or question inside it. A step hidden for some setups (for example in local-only mode) leaves a gap rather than renumbering the rest. Names in angle brackets, such as `<agent-username>`, are values you choose in the wizard. Every question has a default, and defaults are suggestions, never requirements."""
+Numbers are stable: **3.2** always means the same step, and **3.2.1** an instruction or question inside it. A step hidden for some setups (for example in local-only mode) leaves a gap rather than renumbering the rest. Names in angle brackets, such as `<agent-username>`, are values you choose in the wizard. Every question has a default, and defaults are suggestions, never requirements.
+
+Sections numbered **M1, M2, …** are for the **maintainer** only: the owner of the brand, building the whole enterprise from scratch (domain, email, npm scope, hosting). They come from `steps.maintainer.json` and appear only when the wizard is started with `Initialize.command --maintainer`. Everyone else never sees them."""
 
 
 def angle(text):
@@ -90,7 +92,8 @@ def render_fields(fields, nums):
 
 
 def render():
-    spec = json.load(open(STEPS, encoding="utf-8"))
+    spec = load_steps(STEPS, MAINTAINER_STEPS_PATH)
+    maint = {s["id"] for s in spec["sections"] if s.get("maintainer")}
     sections = {s["id"]: s["title"] for s in spec["sections"]}
     nums, sec_nums = numbering(spec)
     parts = [HEADER]
@@ -99,6 +102,8 @@ def render():
         if st["section"] != seen:
             seen = st["section"]
             parts.append("---\n\n## %s. %s" % (sec_nums[seen], sections[seen]))
+            if seen in maint:
+                parts.append("*Maintainer only: shown with `Initialize.command --maintainer`.*")
         n = nums[st["id"]]
         parts.append("### %s %s" % (n["num"], st["title"]))
         meta = []

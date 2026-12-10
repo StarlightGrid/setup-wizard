@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "about": "Maintainer-only steps: what the owner of the brand needs to build the whole enterprise from scratch. Shown only with Initialize.command --maintainer. Each section goes right after the section named in \"after\" and is numbered M1, M2, so consumer step numbers never change.",
+  "sections": [
+    {
+      "id": "m-domain",
+      "title": "Domain and email",
+      "after": "github"
+    },
+    {
+      "id": "m-npm",
+      "title": "npm scope",
+      "after": "identity"
+    },
+    {
+      "id": "m-machine",
+      "title": "This Mac",
+      "after": "identity"
+    },
+    {
+      "id": "m-hosting",
+      "title": "Hosting (Phase 6)",
+      "after": "identity"
+    }
+  ],
+  "steps": [
+    {
+      "id": "m-domain",
+      "section": "m-domain",
+      "type": "form",
+      "title": "Register your domain",
+      "summary": "Your enterprise's own domain: its email addresses now, its public sites later.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Register the domain at a registrar you trust. The reference setup uses Namecheap.",
+            "Turn on 2FA, auto-renew, and the registrar lock, and keep WHOIS privacy on."
+          ]
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "Namecheap: search for a domain",
+              "url": "https://www.namecheap.com/domains/"
+            }
+          ]
+        }
+      ],
+      "fields": [
+        {
+          "key": "domain",
+          "label": "Domain",
+          "type": "text",
+          "default": "{slug}.com",
+          "required": true,
+          "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$",
+          "patternMessage": "A lowercase domain name, for example example.com.",
+          "help": "Saved to your settings. A domain is public, so it is safe there."
+        }
+      ],
+      "why": "The accounts that follow (the agent, npm, hosting) each need an email address that belongs to the enterprise rather than to you, and the public sites (Phase 6) live on this domain. Registering it first means every account uses it from the start."
+    },
+    {
+      "id": "m-mail",
+      "section": "m-domain",
+      "type": "manual",
+      "title": "Email at your domain",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "At your registrar, turn on email forwarding with a catch-all to your own inbox, so every address at **{domain}** reaches you.",
+            "Use role addresses for the accounts that follow: **agent@{domain}** for the agent account, **npm@{domain}** for npm, and **hosting@{domain}** for hosting.",
+            "Send a test message to one of them and check it arrives."
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Registrar forwarding works only while the registrar runs your DNS. Before you move DNS to your hosting provider (in the Hosting section), set up forwarding there first, or these addresses stop working (roadmap 6.11)."
+        }
+      ],
+      "confirm": "Mail to any address at my domain reaches my inbox",
+      "why": "Every account tied to an address at your domain belongs to the enterprise, not to your personal email, and can be handed over later. Receiving is enough: nothing here needs to send mail."
+    },
+    {
+      "id": "m-npm",
+      "section": "m-npm",
+      "type": "form",
+      "title": "Claim your npm scope",
+      "summary": "Reserve your name on npmjs.com, so nobody else can publish packages under it.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Create an npm account with **npm@{domain}**, and turn on 2FA.",
+            "Create an npm organization named **{slug}**. That claims the scope **@{slug}**.",
+            "Add your personal npm account as a second owner, so you cannot lock yourself out."
+          ]
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "npm: create an account",
+              "url": "https://www.npmjs.com/signup"
+            },
+            {
+              "label": "npm: create an organization",
+              "url": "https://www.npmjs.com/org/create"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Your agents publish to GitHub Packages under **@{slug}**, which needs no npm account. This only reserves the same name on the public registry."
+        }
+      ],
+      "fields": [
+        {
+          "key": "npm_email",
+          "label": "npm account email",
+          "type": "email",
+          "required": false,
+          "private": true,
+          "secret_key": "NPM_EMAIL",
+          "pattern": "^$|^[^@\\s,#]+@[^@\\s,#]+\\.[^@\\s,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "Added to the privacy scan's denylist, so it can never be committed."
+        }
+      ],
+      "afterSave": "update_denylist",
+      "why": "Packages are found by name. Owning the scope on npmjs.com stops anyone else publishing packages that look like yours."
+    },
+    {
+      "id": "m-machine",
+      "section": "m-machine",
+      "type": "manual",
+      "title": "Machine settings",
+      "summary": "Starlight Grid runs unattended, so this Mac must stay on and be encrypted.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Full-disk encryption is on (FileVault).",
+            "The machine stays on, with automatic sleep and automatic restart off. Check System Settings, then Energy (or Battery on a laptop)."
+          ]
+        }
+      ],
+      "check": "check_machine",
+      "confirm": "These settings are right for this Mac",
+      "skippable": true,
+      "why": "Agents run unattended for hours. A machine that sleeps, restarts, or is not encrypted would interrupt their work or expose your keys."
+    },
+    {
+      "id": "m-host-account",
+      "section": "m-hosting",
+      "type": "form",
+      "title": "Hosting account",
+      "summary": "Needed from Phase 6, when the public sites go live. Skip it until then, and come back with --maintainer.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "Create a DigitalOcean account (the reference provider) with **hosting@{domain}**, and turn on 2FA.",
+            "Create a Project for the enterprise.",
+            "Set a billing alert at the most you are willing to spend in a month (roadmap 6.14)."
+          ]
+        },
+        {
+          "type": "links",
+          "items": [
+            {
+              "label": "DigitalOcean: sign up",
+              "url": "https://cloud.digitalocean.com/registrations/new"
+            }
+          ]
+        },
+        {
+          "type": "note",
+          "text": "Not here: API tokens, the server's region and size, and storage buckets. The agents ask for those in `HUMAN_ACTION_REQUIRED.md` when Phase 6 needs them (roadmap 6.0), so no live token waits around unused."
+        }
+      ],
+      "fields": [
+        {
+          "key": "hosting_email",
+          "label": "Hosting account email",
+          "type": "email",
+          "required": false,
+          "private": true,
+          "secret_key": "HOSTING_EMAIL",
+          "pattern": "^$|^[^@\\s,#]+@[^@\\s,#]+\\.[^@\\s,#]+$",
+          "patternMessage": "Not a valid email address.",
+          "help": "Added to the privacy scan's denylist, so it can never be committed."
+        }
+      ],
+      "afterSave": "update_denylist",
+      "skippable": true,
+      "why": "The qa and prod servers and the public sites run here from Phase 6. An account and a billing alert cost nothing, and the alert stops a mistake from becoming a large bill."
+    },
+    {
+      "id": "m-dns",
+      "section": "m-hosting",
+      "type": "manual",
+      "title": "Move DNS to the hosting provider",
+      "summary": "Do this with the hosting account, in this order, so mail keeps working.",
+      "blocks": [
+        {
+          "type": "list",
+          "items": [
+            "In DigitalOcean, add **{domain}** under Networking, then Domains.",
+            "Set up inbound mail forwarding that works with DigitalOcean DNS (a forwarding service's MX records) and add its records there (roadmap 6.11).",
+            "At your registrar, change the nameservers to **ns1.digitalocean.com**, **ns2.digitalocean.com**, and **ns3.digitalocean.com**.",
+            "Once the change has spread (it can take up to 48 hours), send a test message to **agent@{domain}** and check it still arrives."
+          ]
+        }
+      ],
+      "confirm": "DigitalOcean runs my DNS and mail to my domain still arrives",
+      "skippable": true,
+      "why": "Certificates for the public sites are issued through the DNS provider (Let's Encrypt DNS-01), so DNS must live where the servers can manage it. Setting up mail first keeps every account's address working through the move."
+    }
+  ]
+}

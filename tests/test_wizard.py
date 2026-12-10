@@ -168,7 +168,7 @@ class WizardTest(unittest.TestCase):
         # tools come before any account question, and each question sits in its own section
         self.assertLess(ids.index("tools"), ids.index("github-owner"))
         self.assertLess(ids.index("github-owner"), ids.index("agent-identity"))
-        self.assertLess(ids.index("agent-identity"), ids.index("npm-scope"))
+        self.assertLess(ids.index("agent-identity"), ids.index("commit-identity-agent"))
         first = self.w.steps[0]
         self.assertEqual(first["type"], "info")
         self.assertNotIn("owner_name", {f["key"] for f in self.w.by_id["agent-identity"]["fields"]})
@@ -206,9 +206,9 @@ class WizardTest(unittest.TestCase):
     def test_local_only_mode_skips_github_agent_and_npm(self):
         self.start(mode="local")
         ids = [s["id"] for s in self.call("GET", "/api/state")[1]["steps"] if s["active"]]
-        for gone in ("github-owner", "github-owner-own", "agent-identity", "a-signup", "a-keys", "a-token", "a-test", "npm-account", "npm-scope"):
+        for gone in ("github-owner", "github-owner-own", "agent-identity", "a-signup", "a-keys", "a-token", "a-test"):
             self.assertNotIn(gone, ids)
-        for kept in ("where", "locations", "b-machine", "b-backup", "b-recovery", "c-models", "finish"):
+        for kept in ("where", "locations", "finish"):
             self.assertIn(kept, ids)
         # folders can be created with no owner at all
         self.assertTrue(self.where()[1]["ok"])
@@ -225,14 +225,16 @@ class WizardTest(unittest.TestCase):
         feed = self.w.context()["feed"]
         self.assertEqual(os.path.basename(feed), "StarlightGridFeed")
         self.assertEqual(os.path.dirname(feed), os.path.dirname(self.root))
-        self.assertEqual(self.w.by_id["project-settings"]["fields"][1]["default"], "{feed}")
+        self.w.write_config()                                  # no settings step: the defaults are written
+        cfg = json.load(open(self.w.config_path))
+        self.assertEqual((cfg["license"], cfg["localFeed"]), ("MIT", feed))
 
     def test_own_account_mode_uses_your_login_and_skips_the_agent_account_steps(self):
         self.start(mode="own")
         ids = [s["id"] for s in self.call("GET", "/api/state")[1]["steps"] if s["active"]]
         for gone in ("agent-identity", "a-signup", "a-2fa", "a-profile", "a-access-org", "a-access-personal", "a-org-settings"):
             self.assertNotIn(gone, ids, gone)
-        for kept in ("github-owner-own", "a-keys", "a-add-keys", "a-token", "a-test", "npm-scope"):
+        for kept in ("github-owner-own", "a-keys", "a-add-keys", "a-token", "a-test"):
             self.assertIn(kept, ids, kept)
         # 1.4 already says this is a personal account that commits as you, so section 2 asks for one thing
         self.assertNotIn("github-owner", ids)
@@ -263,7 +265,7 @@ class WizardTest(unittest.TestCase):
         st = self.call("GET", "/api/state")[1]
         byid = {s["id"]: s for s in st["steps"]}
         self.assertEqual(len(st["steps"]), len(self.w.steps))           # nothing is dropped
-        for sid in ("github-owner", "a-signup", "npm-scope", "commit-identity-agent"):
+        for sid in ("github-owner", "a-signup", "agent-identity", "commit-identity-agent"):
             self.assertFalse(byid[sid]["active"], sid)
             self.assertTrue(byid[sid]["reason"].startswith("Only for:"), sid)
             self.assertNotIn("blocks", byid[sid])                       # no content to act on
@@ -404,10 +406,6 @@ class WizardTest(unittest.TestCase):
         self.assertIn("DESCRIPTION:line1\\nline2", t)
         self.assertIn("DTEND;VALUE=DATE:20270302", t)
 
-    def test_project_settings_asks_only_for_what_is_needed_now(self):
-        keys = [f["key"] for f in self.w.by_id["project-settings"]["fields"]]
-        self.assertEqual(keys, ["license", "local_feed"])        # domain and hosting email wait for Phase 6
-
     def test_every_step_has_its_own_title(self):
         titles = [s["title"] for s in self.w.steps]
         self.assertEqual(len(titles), len(set(titles)), [t for t in titles if titles.count(t) > 1])
@@ -484,7 +482,7 @@ class WizardTest(unittest.TestCase):
 
     def test_agent_mode_is_the_default_before_the_question_is_answered(self):
         ids = [s["id"] for s in self.call("GET", "/api/state")[1]["steps"] if s["active"]]
-        for kept in ("github-owner", "agent-identity", "a-keys", "npm-scope"):
+        for kept in ("github-owner", "agent-identity", "a-keys"):
             self.assertIn(kept, ids)
 
     def _git_repo(self, name, origin=None, dirty=False):
@@ -505,6 +503,11 @@ class WizardTest(unittest.TestCase):
         stock = self._git_repo("stock", origin=official + "/setup-wizard.git")
         info = core.edition_info(stock, upstream=official)
         self.assertEqual((info["edition"], info["state"]), ("stock", "clean"))
+        for url in ("git@github.com:StarlightGrid/setup-wizard.git", "ssh://git@github.com/starlightgrid/setup-wizard"):
+            ssh = self._git_repo("ssh-" + str(len(url)), origin=url)                 # an SSH clone is still official
+            self.assertEqual(core.edition_info(ssh, upstream=official)["edition"], "stock", url)
+        lookalike = self._git_repo("lookalike", origin="https://github.com/StarlightGridX/setup-wizard.git")
+        self.assertEqual(core.edition_info(lookalike, upstream=official)["edition"], "fork")
         fork = self._git_repo("fork", origin="https://github.com/acme/setup-wizard.git")
         self.assertEqual(core.edition_info(fork, upstream=official)["edition"], "fork")
         pointed = core.edition_info(stock, upstream="https://github.com/acme")
@@ -597,7 +600,7 @@ class WizardTest(unittest.TestCase):
         self.assertTrue(d["ok"], d)
         self.assertEqual(self.w.answers["agent_username"], "acme-agent")
 
-    def test_any_agent_username_and_scope_are_accepted(self):
+    def test_any_agent_username_is_accepted_and_the_scope_follows_the_owner(self):
         self.through_locations()
         s, d, _ = self.identity(username="Whatever-Bot")
         self.assertTrue(d["ok"], d)
@@ -608,13 +611,9 @@ class WizardTest(unittest.TestCase):
             self.step(sid, "run", {"which": "action"})
         self.step("a-add-keys", "confirm", {"confirmed": True})
         # the token step and key test need the network, so skip ahead is not possible: set statuses directly
-        for sid in ("a-token", "a-test", "commit-identity-agent", "npm-account"):
-            self.w.set_status(sid, "done")
-        s, d, _ = self.step("npm-scope", "submit", {"values": {"npm_scope": "@totally-other", "npm_email": ""}})
-        self.assertTrue(d["ok"], d)
-        self.assertEqual(self.w.answers["npm_scope"], "@totally-other")
-        s, d, _ = self.step("npm-scope", "submit", {"values": {"npm_scope": "", "npm_email": ""}})
-        self.assertEqual(self.w.answers["npm_scope"], "@acme")
+        # the npm scope is never asked: GitHub Packages needs it to be the owner's name
+        self.w.write_config()
+        self.assertEqual(json.loads(rd(self.w.config_path))["npmScope"], "@acme")
 
     def test_locations_modes_and_config(self):
         self.through_locations()
@@ -692,6 +691,80 @@ class WizardTest(unittest.TestCase):
         self.assertEqual(self.w.answers, {})
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "Development", "StarlightGridSupport", "secrets", "starlight.secrets.env")))
 
+    # ---- maintainer path (steps.maintainer.json, Initialize.command --maintainer)
+    def use_maintainer(self):
+        self.w = core.Wizard(root=self.root, log=self.messages.append, maintainer=True)
+        self.httpd.RequestHandlerClass = server.make_handler(self.w, self.token, self.port, self.quit)
+
+    def test_consumers_never_see_maintainer_steps(self):
+        st = self.call("GET", "/api/state")[1]
+        self.assertFalse(st["maintainer"])
+        self.assertFalse([s["id"] for s in st["steps"] if s["id"].startswith("m-")])
+        self.assertEqual([s["num"] for s in st["sections"]], [str(i + 1) for i in range(len(st["sections"]))])
+
+    def test_maintainer_steps_sit_where_needed_and_never_shift_consumer_numbers(self):
+        mw = core.Wizard(root=self.root, maintainer=True)
+        for sid, n in self.w.nums.items():
+            self.assertEqual(mw.nums[sid]["num"], n["num"], sid)
+        self.assertEqual([mw.sec_nums[s["id"]] for s in mw.spec["sections"] if s.get("maintainer")], ["M1", "M2", "M3", "M4"])
+        ids = [s["id"] for s in mw.steps]
+        # the domain and its mail exist before any account needs an address there
+        self.assertLess(ids.index("github-owner"), ids.index("m-domain"))
+        self.assertLess(ids.index("m-mail"), ids.index("a-signup"))
+        self.assertLess(ids.index("m-npm"), ids.index("m-machine"))
+        self.assertLess(ids.index("m-dns"), ids.index("finish"))
+        self.assertLess(ids.index("m-host-account"), ids.index("m-dns"))
+        for s in mw.steps:
+            self.assertTrue(s.get("why"), s["id"])
+            for k in ("action", "check", "onOpen", "afterSave"):
+                if s.get(k):
+                    self.assertIn(s[k], actions.ACTIONS, s["id"])
+            if s["section"] == "m-hosting":
+                self.assertTrue(s.get("skippable"), s["id"])      # Phase 6: skip now, come back later
+
+    def test_maintainer_flow_saves_the_domain_and_keeps_emails_private(self):
+        self.use_maintainer()
+        self.start()
+        self.assertTrue(self.call("GET", "/api/state")[1]["maintainer"])
+        self.assertTrue(self.owner()[1]["ok"])
+        s, d, _ = self.step("m-domain", "submit", {"values": {"domain": "Not A Domain"}})
+        self.assertIn("domain", d["errors"])
+        s, d, _ = self.step("m-domain", "submit", {"values": {"domain": ""}})
+        self.assertTrue(d["ok"], d)
+        self.assertEqual(self.w.answers["domain"], "acme.com")            # the default follows the owner
+        self.assertEqual(self.step("m-mail", "confirm", {"confirmed": True})[0], 200)
+        self.assertTrue(self.where()[1]["ok"])
+        self.assertTrue(self.step("locations", "run", {"which": "action"})[1]["ok"])
+        for s in self.w.steps:                                           # the agent steps need the network
+            if s["id"] == "m-npm":
+                break
+            if self.w.status(s["id"]) not in ("done", "skipped"):
+                self.w.set_status(s["id"], "done")
+        s, d, _ = self.step("m-npm", "submit", {"values": {"npm_email": "npm-secret@private.example"}})
+        self.assertTrue(d["ok"], d)
+        sf = self.w.secrets_file()
+        self.assertEqual(core.secrets_get(sf, "NPM_EMAIL"), "npm-secret@private.example")
+        self.assertIn("npm-secret@private.example", core.secrets_get(sf, "SCAN_DENYLIST"))
+        cfg = rd(self.w.config_path)
+        self.assertNotIn("npm-secret", cfg)
+        self.assertEqual(json.loads(cfg)["domain"], "acme.com")
+        self.assertEqual(json.loads(cfg)["npmScope"], "@acme")
+
+    def test_bad_maintainer_files_are_refused(self):
+        base = {"schemaVersion": 1, "sections": [{"id": "m-x", "title": "X", "after": "github"}],
+                "steps": [{"id": "m-a", "section": "m-x", "type": "info", "title": "A", "why": "w"}]}
+        def load(spec):
+            p = os.path.join(self.tmp, "m.json")
+            wr(p, json.dumps(spec))
+            return core.load_steps(core.STEPS_PATH, p)
+        self.assertNotEqual(load(base)["steps"][-1]["section"], "m-x")     # merged in place, not left at the end
+        bad_after = json.loads(json.dumps(base)); bad_after["sections"][0]["after"] = "nowhere"
+        bad_section = json.loads(json.dumps(base)); bad_section["steps"][0]["section"] = "github"
+        dup = json.loads(json.dumps(base)); dup["steps"][0]["id"] = "welcome"
+        for spec in (bad_after, bad_section, dup):
+            with self.assertRaises(ValueError):
+                load(spec)
+
     def test_secrets_file_rules(self):
         p = os.path.join(self.tmp, "s.env")
         wr(p, "TOKEN=            # keep this note\nOTHER=1\n")
@@ -712,20 +785,6 @@ class WizardTest(unittest.TestCase):
             res = actions.ACTIONS[name][0](self.w)
             self.assertIn("ok", res)
             self.assertIsInstance(res["message"], str)
-
-    def test_recovery_codes_step_is_a_confirmation_only(self):
-        step = self.w.by_id["b-recovery"]
-        self.assertEqual(step["type"], "manual")
-        self.assertNotIn("check", step)                      # nothing scans the operator's folders
-        self.assertNotIn("check_downloads", __import__("actions").ACTIONS)
-
-    def test_backup_step_is_a_confirmation_only_and_method_neutral(self):
-        step = self.w.by_id["b-backup"]
-        self.assertNotIn("check", step)
-        self.assertNotIn("check_timemachine", __import__("actions").ACTIONS)
-        text = json.dumps(step)
-        self.assertIn("your own method", text)
-        self.assertIn("encrypted", text)
 
 
 if __name__ == "__main__":

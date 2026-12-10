@@ -4,6 +4,8 @@
 
 Numbers are stable: **3.2** always means the same step, and **3.2.1** an instruction or question inside it. A step hidden for some setups (for example in local-only mode) leaves a gap rather than renumbering the rest. Names in angle brackets, such as `<agent-username>`, are values you choose in the wizard. Every question has a default, and defaults are suggestions, never requirements.
 
+Sections numbered **M1, M2, …** are for the **maintainer** only: the owner of the brand, building the whole enterprise from scratch (domain, email, npm scope, hosting). They come from `steps.maintainer.json` and appear only when the wizard is started with `Initialize.command --maintainer`. Everyone else never sees them.
+
 ---
 
 ## 1. Before you start
@@ -90,6 +92,39 @@ Your agents work in your own personal GitHub account, so the repositories live t
 
 ---
 
+## M1. Domain and email
+
+*Maintainer only: shown with `Initialize.command --maintainer`.*
+
+### M1.1 Register your domain
+
+Your enterprise's own domain: its email addresses now, its public sites later.
+
+**Why this is needed.** The accounts that follow (the agent, npm, hosting) each need an email address that belongs to the enterprise rather than to you, and the public sites (Phase 6) live on this domain. Registering it first means every account uses it from the start.
+
+- **M1.1.1** Register the domain at a registrar you trust. The reference setup uses Namecheap.
+- **M1.1.2** Turn on 2FA, auto-renew, and the registrar lock, and keep WHOIS privacy on.
+
+- [Namecheap: search for a domain](https://www.namecheap.com/domains/)
+
+| # | Question | Default | Notes |
+| :--- | :--- | :--- | :--- |
+| M1.1.3 | Domain | <slug>.com | Saved to your settings. A domain is public, so it is safe there. |
+
+### M1.2 Email at your domain
+
+**Why this is needed.** Every account tied to an address at your domain belongs to the enterprise, not to your personal email, and can be handed over later. Receiving is enough: nothing here needs to send mail.
+
+- **M1.2.1** At your registrar, turn on email forwarding with a catch-all to your own inbox, so every address at **<domain>** reaches you.
+- **M1.2.2** Use role addresses for the accounts that follow: **agent@<domain>** for the agent account, **npm@<domain>** for npm, and **hosting@<domain>** for hosting.
+- **M1.2.3** Send a test message to one of them and check it arrives.
+
+> Registrar forwarding works only while the registrar runs your DNS. Before you move DNS to your hosting provider (in the Hosting section), set up forwarding there first, or these addresses stop working (roadmap 6.11).
+
+**You confirm:** Mail to any address at my domain reaches my inbox.
+
+---
+
 ## 3. Private folders
 
 ### 3.1 Where Starlight Grid keeps its data
@@ -100,7 +135,7 @@ Starlight Grid keeps your secrets and your own data in one folder beside your wo
 
 Your workspace folder is **<root>**, and your settings live in **<operator>**. Secrets and your own data go in a separate folder beside it, **<support>**, so agents working in the workspace cannot read them.
 
-> **Recommended: keep the default.** Secrets are part of how Starlight Grid works, and the backup advice and sandbox rules later in this setup all assume this location. You can change it, but moving it later means moving the files yourself.
+> **Recommended: keep the default.** Secrets are part of how Starlight Grid works, and the sandbox rules assume this location. You can change it, but moving it later means moving the files yourself.
 
 | # | Question | Default | Notes |
 | :--- | :--- | :--- | :--- |
@@ -173,7 +208,7 @@ The wizard writes private values straight to your secrets file.
 
 - **4.3.1** Signed in as **<agent-username>**, open Settings, then Password and authentication.
 - **4.3.2** Turn on 2FA with an authenticator app.
-- **4.3.3** Save the recovery codes in your password manager. Do not download them to a loose file. You will move them offline in a later step.
+- **4.3.3** Save the recovery codes in your password manager. Do not download them to a loose file.
 
 **You confirm:** 2FA is on and the recovery codes are in my password manager.
 
@@ -367,50 +402,38 @@ The defaults say who made the commit and contain nothing personal. You can inste
 
 ---
 
-## 6. npm packages
+## M2. npm scope
 
-### 6.1 npm account and organization
+*Maintainer only: shown with `Initialize.command --maintainer`.*
 
-Needed only if you will publish packages under your own scope. Skip this section otherwise.
+### M2.1 Claim your npm scope
 
-*Only when GitHub mode is separate agent account or your own account.* *Can be skipped for now.*
+Reserve your name on npmjs.com, so nobody else can publish packages under it.
 
-**Why this is needed.** npm scopes are owned by an account or organization, so it has to exist before you can publish packages under your own scope.
+**Why this is needed.** Packages are found by name. Owning the scope on npmjs.com stops anyone else publishing packages that look like yours.
 
-**You will need:** an email address for the npm account. This section is only for publishing packages under your own scope.
-
-- **6.1.1** Create an npm account, using the email you plan to give below.
-- **6.1.2** Create an organization with the scope name you want. The scope is the name after the @.
-- **6.1.3** Turn on 2FA and add a second owner so you cannot lock yourself out.
+- **M2.1.1** Create an npm account with **npm@<domain>**, and turn on 2FA.
+- **M2.1.2** Create an npm organization named **<slug>**. That claims the scope **@<slug>**.
+- **M2.1.3** Add your personal npm account as a second owner, so you cannot lock yourself out.
 
 - [npm: create an account](https://www.npmjs.com/signup)
 - [npm: create an organization](https://www.npmjs.com/org/create)
-- [npm: about scopes](https://docs.npmjs.com/about-scopes)
 
-**You confirm:** My npm account and organization are ready.
-
-### 6.2 Your npm scope
-
-The scope your packages publish under.
-
-*Only when GitHub mode is separate agent account or your own account.* *Can be skipped for now.*
-
-**Why this is needed.** The scope is the prefix on your published packages. Choosing it now lets later steps and the project template use it.
-
-> A suggestion only. Use any scope you own, and check it is free on npmjs.com.
+> Your agents publish to GitHub Packages under **@<slug>**, which needs no npm account. This only reserves the same name on the public registry.
 
 | # | Question | Default | Notes |
 | :--- | :--- | :--- | :--- |
-| 6.2.1 | npm scope | @<slug> | A suggestion only. Use any scope you own, and check it is free on npmjs.com. |
-| 6.2.2 | npm account email (optional) | none | **Private:** saved to your secrets file only, never shown again. |
+| M2.1.4 | npm account email | none | Added to the privacy scan's denylist, so it can never be committed. **Private:** saved to your secrets file only, never shown again. |
 
 The wizard writes private values straight to your secrets file.
 
 ---
 
-## 7. This Mac
+## M3. This Mac
 
-### 7.1 Machine settings
+*Maintainer only: shown with `Initialize.command --maintainer`.*
+
+### M3.1 Machine settings
 
 Starlight Grid runs unattended, so this Mac must stay on and be encrypted.
 
@@ -418,95 +441,69 @@ Starlight Grid runs unattended, so this Mac must stay on and be encrypted.
 
 **Why this is needed.** Agents run unattended for hours. A machine that sleeps, restarts, or is not encrypted would interrupt their work or expose your keys.
 
-- **7.1.1** Full-disk encryption is on (FileVault).
-- **7.1.2** The machine stays on, with automatic sleep and automatic restart off. Check System Settings, then Energy (or Battery on a laptop).
+- **M3.1.1** Full-disk encryption is on (FileVault).
+- **M3.1.2** The machine stays on, with automatic sleep and automatic restart off. Check System Settings, then Energy (or Battery on a laptop).
 
 The wizard can check part of this for you.
 
 **You confirm:** These settings are right for this Mac.
 
-### 7.2 Backups
-
-Back up your agents' work records and your own product data. Use whichever backup method you trust. Time Machine is the built-in one on a Mac.
-
-*Can be skipped for now.*
-
-**Why this is needed.** Your agents' work records and your product data live on this Mac, and a backup is the only recovery from a disk failure. Encryption protects your secrets if the backup disk is lost.
-
-- **7.2.1** A backup is running, with Time Machine or your own method.
-- **7.2.2** Both **<root>** (your workspace) and **<base>** (your data folder) are included in it.
-- **7.2.3** The backup is **encrypted**, because it contains your secrets folder.
-
-**You confirm:** My backups are on, include both folders, and are encrypted.
-
-### 7.3 Keep recovery codes offline
-
-**Why this is needed.** Recovery codes are the only way back into an account if you lose your authenticator. A loose copy in Downloads is a way for someone else to get in.
-
-- **7.3.1** Move every 2FA recovery code you saved during this setup into your password manager and a printed or offline encrypted copy.
-- **7.3.2** Delete any loose copy, for example a recovery-codes text file in Downloads.
-- **7.3.3** Never keep them in a cloud-synced folder.
-
-**You confirm:** My recovery codes are offline and no loose copy remains.
-
 ---
 
-## 8. Plan checks
+## M4. Hosting (Phase 6)
 
-### 8.1 Unattended use terms
+*Maintainer only: shown with `Initialize.command --maintainer`.*
 
-*Can be skipped for now.*
+### M4.1 Hosting account
 
-**Why this is needed.** Running Claude Code unattended may not be allowed on every plan. Finding out now avoids a pipeline that gets blocked later.
-
-Read the terms that apply to your plan, and the Claude Code documentation on unattended (headless) use. Confirm that running Claude Code non-interactively under your plan is permitted. Nobody can check this for you.
-
-- [Consumer Terms of Service (Free, Pro, and Max plans)](https://www.anthropic.com/legal/consumer-terms)
-- [Commercial Terms of Service (Team, Enterprise, and API)](https://www.anthropic.com/legal/commercial-terms)
-- [Usage Policy](https://www.anthropic.com/legal/aup)
-- [Claude Code: legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)
-- [Claude Code: running it non-interactively (headless)](https://code.claude.com/docs/en/headless)
-
-**You confirm:** I read the terms and unattended use is permitted on my plan.
-
-### 8.2 Which models does your plan allow?
-
-Saved to your settings. Leave it empty if you are not sure.
+Needed from Phase 6, when the public sites go live. Skip it until then, and come back with --maintainer.
 
 *Can be skipped for now.*
 
-**Why this is needed.** Agents choose a model by the size of the job (Fast, Balanced, Reasoning). Knowing which models your plan allows lets the pipeline map those tiers to models that will work, when it is set up (roadmap 0.11).
+**Why this is needed.** The qa and prod servers and the public sites run here from Phase 6. An account and a billing alert cost nothing, and the alert stops a mistake from becoming a large bill.
+
+- **M4.1.1** Create a DigitalOcean account (the reference provider) with **hosting@<domain>**, and turn on 2FA.
+- **M4.1.2** Create a Project for the enterprise.
+- **M4.1.3** Set a billing alert at the most you are willing to spend in a month (roadmap 6.14).
+
+- [DigitalOcean: sign up](https://cloud.digitalocean.com/registrations/new)
+
+> Not here: API tokens, the server's region and size, and storage buckets. The agents ask for those in `HUMAN_ACTION_REQUIRED.md` when Phase 6 needs them (roadmap 6.0), so no live token waits around unused.
 
 | # | Question | Default | Notes |
 | :--- | :--- | :--- | :--- |
-| 8.2.1 | Allowed models | none | Any of: Haiku, Sonnet, Opus. |
+| M4.1.4 | Hosting account email | none | Added to the privacy scan's denylist, so it can never be committed. **Private:** saved to your secrets file only, never shown again. |
 
----
+The wizard writes private values straight to your secrets file.
 
-## 9. Finish
+### M4.2 Move DNS to the hosting provider
 
-### 9.1 Project settings (optional)
-
-Sensible defaults for everything else. Change them now or leave them.
+Do this with the hosting account, in this order, so mail keeps working.
 
 *Can be skipped for now.*
 
-**Why this is needed.** These are defaults for things you may not care about yet. They are easy to change later.
+**Why this is needed.** Certificates for the public sites are issued through the DNS provider (Let's Encrypt DNS-01), so DNS must live where the servers can manage it. Setting up mail first keeps every account's address working through the move.
 
-| # | Question | Default | Notes |
-| :--- | :--- | :--- | :--- |
-| 9.1.1 | License | MIT | One of: MIT, Apache-2.0 (adds a patent grant). |
-| 9.1.2 | Local package feed folder | <feed> | Where packages your agents build are kept on this Mac, so your products can use each other before anything is published. Agents may read it. It holds no secrets. |
+- **M4.2.1** In DigitalOcean, add **<domain>** under Networking, then Domains.
+- **M4.2.2** Set up inbound mail forwarding that works with DigitalOcean DNS (a forwarding service's MX records) and add its records there (roadmap 6.11).
+- **M4.2.3** At your registrar, change the nameservers to **ns1.digitalocean.com**, **ns2.digitalocean.com**, and **ns3.digitalocean.com**.
+- **M4.2.4** Once the change has spread (it can take up to 48 hours), send a test message to **agent@<domain>** and check it still arrives.
 
-### 9.2 Finish setup
+**You confirm:** DigitalOcean runs my DNS and mail to my domain still arrives.
+
+---
+
+## 6. Finish
+
+### 6.1 Finish setup
 
 Saves your settings, fetches the next repositories, and starts Starlight Grid Nexus.
 
 **Why this is needed.** This writes your final settings and fetches the rest of Starlight Grid, so your agents have the rules they follow and their definitions to work from.
 
-- **9.2.1** Writes the final settings file.
-- **9.2.2** Fetches three repositories into your workspace, when they are published: `governance` (the rules and plan your agents follow), `claude-library` (the definitions of your agents), and `nexus` (the dashboard where you watch and direct your agents).
-- **9.2.3** Starts `nexus/Initialize.command`, then this wizard exits.
+- **6.1.1** Writes the final settings file.
+- **6.1.2** Fetches three repositories into your workspace, when they are published: `governance` (the rules and plan your agents follow), `claude-library` (the definitions of your agents), and `nexus` (the dashboard where you watch and direct your agents).
+- **6.1.3** Starts `nexus/Initialize.command`, then this wizard exits.
 
 > Not part of this setup: the long-lived Claude token (`claude setup-token`) and a headless test run are needed only when the pipeline first calls Claude unattended, so they come later (roadmap 0.11). When you create the token, it goes in your secrets file, never in a chat or a repository.
 
