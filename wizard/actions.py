@@ -162,6 +162,17 @@ def _remember_github_id(w, body):
         w.save()
 
 
+def _use_github_casing(w, key, body):
+    """GitHub names ignore case, but commits and settings should show the account as GitHub spells it."""
+    login = str(body.get("login", ""))
+    have = w.answers.get(key, "")
+    if login and login != have and login.lower() == have.lower():
+        w.answers[key] = login
+        w.save()
+        if os.path.isfile(w.config_path):
+            w.write_config()
+
+
 def check_agent_username(w):
     """After the agent identity is saved: refresh the denylist, then ask GitHub whether the account exists.
     A public lookup with no sign-in; only the username is sent."""
@@ -184,6 +195,7 @@ def check_agent_username(w):
         return _bad("Could not reach GitHub to check the account. Check your network, or continue anyway.")
     if body.get("type") == "Organization":
         return _bad("%s is an organization, not a user. The agent needs its own user account." % name)
+    _use_github_casing(w, "agent_username", body)
     _remember_github_id(w, body)
     return _ok("Found the GitHub account %s." % body.get("login", name))
 
@@ -207,6 +219,7 @@ def check_owner(w):
         return _bad("GitHub answered with an error (%d). Try again in a moment, or skip this check." % e.code)
     except (urllib.error.URLError, OSError, ValueError):
         return _bad("Could not reach GitHub. Check your network, or skip this check.")
+    _use_github_casing(w, "owner_name", body)
     _remember_github_id(w, body)           # in own-account mode the owner is the account the agents use
     actual = body.get("type", "")
     want = "Organization" if kind == "organization" else "User"

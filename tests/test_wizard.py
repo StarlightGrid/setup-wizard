@@ -317,14 +317,14 @@ class WizardTest(unittest.TestCase):
             def __enter__(self): return self
             def __exit__(self, *a): return False
         self.through_locations()
-        self.w.answers["agent_username"] = "Real-Bot"
+        self.w.answers["agent_username"] = "real-bot"                 # typed in lowercase
         old = actions.urllib.request.urlopen
         try:
-            actions.urllib.request.urlopen = lambda req, timeout=0: Resp({"login": "real-bot", "id": 987654, "type": "User"})
+            actions.urllib.request.urlopen = lambda req, timeout=0: Resp({"login": "Real-Bot", "id": 987654, "type": "User"})
             res = self._real_name_check[0](self.w)
             self.assertTrue(res["ok"], res)
             self.assertEqual(self.w.progress["github_id"], "987654")
-            self.assertEqual(self.w.context()["noreply_email"], "987654+Real-Bot@users.noreply.github.com")
+            self.assertEqual(self.w.context()["noreply_email"], "987654+Real-Bot@users.noreply.github.com")   # GitHub's casing
             # an id for a different account is never taken
             self.w.progress["github_id"] = ""
             actions.urllib.request.urlopen = lambda req, timeout=0: Resp({"login": "someone-else", "id": 1, "type": "User"})
@@ -690,6 +690,14 @@ class WizardTest(unittest.TestCase):
         self.call("POST", "/api/reset", {})
         self.assertEqual(self.w.answers, {})
         self.assertTrue(os.path.isfile(os.path.join(self.tmp, "Development", "StarlightGridSupport", "secrets", "starlight.secrets.env")))
+
+    def test_names_take_githubs_casing_but_never_another_name(self):
+        self.w.answers["agent_username"] = "acme-agent"
+        actions._use_github_casing(self.w, "agent_username", {"login": "Acme-Agent"})
+        self.assertEqual(self.w.answers["agent_username"], "Acme-Agent")         # commits show it as GitHub does
+        actions._use_github_casing(self.w, "agent_username", {"login": "someone-else"})
+        self.assertEqual(self.w.answers["agent_username"], "Acme-Agent")
+        self.assertEqual(core.Wizard(root=self.root).answers["agent_username"], "Acme-Agent")   # saved
 
     # ---- maintainer path (steps.maintainer.json, Initialize.command --maintainer)
     def use_maintainer(self):
